@@ -1,0 +1,13 @@
+# Apify Integration — Facebook Ads Scraper
+# Install with: pip install -r requirements.txt
+
+# Core dependencies
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# Optional: for structured logging (align with AICOO)
+structlog>=24.0.0
+
+# Testing (included for dev environment)
+# Note: unittest is part of Python standard library
+

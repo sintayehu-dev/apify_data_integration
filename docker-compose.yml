@@ -1,0 +1,22 @@
+services:
+  # =========================================================================
+  # Apify Facebook Ads Scraper Integration
+  # =========================================================================
+  apify-integration:
+    image: apify-facebook-ads-scraper:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: apify-integration-scraper
+    environment:
+      # Load from .env file at runtime (do not hardcode credentials)
+      - APIFY_API_TOKEN=${APIFY_API_TOKEN}
+      - APIFY_ACTOR_ID=${APIFY_ACTOR_ID}
+      - INTEGRATION_NAME=apify-facebook-ads-scraper
+    volumes:
+      # Mount local data directory for persistent JSON output
+      - ./data:/app/data
+    restart: "no"  # Do not auto-restart; manual execution only
+    # Enable interactive terminal input
+    stdin_open: true
+    tty: true
