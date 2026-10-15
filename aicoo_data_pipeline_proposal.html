@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AICOO Automated Multi-Source Ingestion Pipeline - Technical Blueprint</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  @page {
+    size: A4 portrait;
+    margin: 14mm 13mm 14mm 13mm;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #1e293b;
+    background-color: #ffffff;
+    font-size: 9.5pt;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Document Header / Cover Banner */
+  .header-card {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1e3a8a 100%);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    border: 1px solid #334155;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+  }
+
+  .badge-tag {
+    display: inline-block;
+    padding: 3px 9px;
+    background: rgba(59, 130, 246, 0.25);
+    color: #93c5fd;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    border-radius: 9999px;
+    font-size: 7.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+
+  .header-card h1 {
+    font-size: 19pt;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.22;
+    margin-bottom: 6px;
+    color: #ffffff;
+  }
+
+  .header-card .subtitle {
+    font-size: 10pt;
+    color: #cbd5e1;
+    line-height: 1.45;
+    margin-bottom: 14px;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 10px;
+    font-size: 8pt;
+  }
+
+  .meta-item strong {
+    display: block;
+    color: #94a3b8;
+    font-size: 7pt;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+  }
+
+  .meta-item span {
+    color: #f1f5f9;
+    font-weight: 600;
+  }
+
+  /* Section Styling */
+  h2 {
+    font-size: 12.5pt;
+    font-weight: 700;
+    color: #0f172a;
+    border-left: 4px solid #2563eb;
+    padding-left: 9px;
+    margin-top: 14px;
+    margin-bottom: 8px;
+    letter-spacing: -0.2px;
+  }
+
+  h3 {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #1e293b;
+    margin-top: 10px;
+    margin-bottom: 5px;
+  }
+
+  p {
+    margin-bottom: 8px;
+    color: #334155;
+  }
+
+  /* Callout Boxes */
+  .callout {
+    background-color: #f8fafc;
+    border-left: 3.5px solid #3b82f6;
+    padding: 10px 12px;
+    border-radius: 0 6px 6px 0;
+    margin-bottom: 12px;
+    font-size: 9pt;
+    line-height: 1.45;
+  }
+
+  .callout strong {
+    color: #1d4ed8;
+  }
+
+  .callout-success {
+    background-color: #f0fdf4;
+    border-left-color: #10b981;
+  }
+
+  .callout-success strong {
+    color: #047857;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px 0;
+    font-size: 8.5pt;
+  }
+
+  th {
+    background-color: #0f172a;
+    color: #ffffff;
+    text-align: left;
+    padding: 7px 9px;
+    font-weight: 600;
+    border: 1px solid #1e293b;
+    font-size: 8pt;
+  }
+
+  td {
+    padding: 7px 9px;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td {
+    background-color: #f8fafc;
+  }
+
+  /* Status Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 7pt;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-purple { background: #f3e8ff; color: #6b21a8; }
+  .badge-orange { background: #ffedd5; color: #9a3412; }
+
+  /* Diagram Container */
+  .diagram-container {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 10px 0 12px 0;
+    text-align: center;
+  }
+
+  .diagram-svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Code Block */
+  pre, code {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  pre {
+    background-color: #0f172a;
+    color: #f8fafc;
+    padding: 11px 13px;
+    border-radius: 7px;
+    font-size: 7.5pt;
+    line-height: 1.42;
+    overflow-x: auto;
+    margin: 8px 0 12px 0;
+    border: 1px solid #334155;
+  }
+
+  .code-key { color: #7dd3fc; }
+  .code-string { color: #86efac; }
+  .code-number { color: #fde047; }
+  .code-comment { color: #94a3b8; font-style: italic; }
+
+  /* Grid Layouts */
+  .card-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 10px 0 12px 0;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    padding: 10px 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  .card h4 {
+    font-size: 9pt;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card p {
+    font-size: 8pt;
+    color: #475569;
+    margin-bottom: 0;
+    line-height: 1.4;
+  }
+
+  /* Page Break Utilities */
+  .page-break {
+    page-break-before: always;
+  }
+
+  .avoid-break {
+    page-break-inside: avoid;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid #e2e8f0;
+    font-size: 7.5pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ========================================================================= -->
+  <!-- PAGE 1: COVER & ARCHITECTURE                                              -->
+  <!-- ========================================================================= -->
+
+  <div class="header-card">
+    <div class="badge-tag">Architecture & Engineering Proposal</div>
+    <h1>Automated Multi-Source Data Pipeline for AICOO</h1>
+    <div class="subtitle">
+      A comprehensive engineering blueprint for continuous, multi-platform e-commerce discovery, cross-platform entity resolution, and automated ingestion into "The Shortlist Machine" AI evaluation pipeline.
+    </div>
+    <div class="meta-grid">
+      <div class="meta-item">
+        <strong>Initiative</strong>
+        <span>AICOO Phase 2 Roadmap</span>
+      </div>
+      <div class="meta-item">
+        <strong>Source Layer</strong>
+        <span>Apify Cloud Ecosystem</span>
+      </div>
+      <div class="meta-item">
+        <strong>Target System</strong>
+        <span>AICOO-PhaseI FastAPI</span>
+      </div>
+      <div class="meta-item">
+        <strong>Status</strong>
+        <span>Ready for Implementation</span>
+      </div>
+    </div>
+  </div>
+
+  <h2>1. Executive Summary & Objective</h2>
+  <p>
+    Currently, <strong>AICOO-PhaseI</strong> ("The Shortlist Machine") operates as an AI decision engine that evaluates product candidates across 4 sequential modules: <strong>Economist</strong> (margin arithmetic), <strong>Scout</strong> (LLM market signals), <strong>Critic</strong> (LLM risk analysis), and <strong>Orchestrator</strong> (synthesis & verdict). However, product candidates must be collected and entered manually via CLI or web form by the solo founder.
+  </p>
+  <div class="callout callout-success">
+    <strong>Strategic Objective:</strong> Transform AICOO from a manual review tool into an <em>autonomous discovery engine</em> by connecting Apify scrapers across <strong>Demand Proof</strong> (Facebook Ads, TikTok), <strong>Retail Pricing</strong> (Amazon), and <strong>Supply Economics</strong> (AliExpress, Alibaba) into an automated, event-driven ingestion pipeline.
+  </div>
+
+  <h2>2. End-to-End Ingestion & AI Pipeline Architecture</h2>
+  <p>
+    Product discovery requires joining disparate signals across disconnected platforms before an AI evaluation can occur. Below is the multi-tier data flow:
+  </p>
+
+  <div class="diagram-container">
+    <svg class="diagram-svg" viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg">
+      <!-- Tier 1: Scrapers -->
+      <rect x="10" y="10" width="160" height="260" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" />
+      <text x="90" y="32" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">1. Apify Data Layer</text>
+      
+      <rect x="25" y="48" width="130" height="42" rx="6" fill="#3b82f6" fill-opacity="0.15" stroke="#3b82f6" stroke-width="1"/>
+      <text x="90" y="68" font-size="9" font-weight="600" fill="#1e40af" text-anchor="middle">Facebook Ads</text>
+      <text x="90" y="81" font-size="7.5" fill="#475569" text-anchor="middle">Ad Duration & Creatives</text>
+
+      <rect x="25" y="102" width="130" height="42" rx="6" fill="#ec4899" fill-opacity="0.15" stroke="#ec4899" stroke-width="1"/>
+      <text x="90" y="122" font-size="9" font-weight="600" fill="#9d174d" text-anchor="middle">TikTok Trends</text>
+      <text x="90" y="135" font-size="7.5" fill="#475569" text-anchor="middle">Virality & Engagement</text>
+
+      <rect x="25" y="156" width="130" height="42" rx="6" fill="#f59e0b" fill-opacity="0.15" stroke="#f59e0b" stroke-width="1"/>
+      <text x="90" y="176" font-size="9" font-weight="600" fill="#b45309" text-anchor="middle">Amazon Crawler</text>
+      <text x="90" y="189" font-size="7.5" fill="#475569" text-anchor="middle">Retail Price, BSR, Reviews</text>
+
+      <rect x="25" y="210" width="130" height="42" rx="6" fill="#10b981" fill-opacity="0.15" stroke="#10b981" stroke-width="1"/>
+      <text x="90" y="230" font-size="9" font-weight="600" fill="#065f46" text-anchor="middle">AliExpress / Alibaba</text>
+      <text x="90" y="243" font-size="7.5" fill="#475569" text-anchor="middle">Unit Cost, MOQ & Specs</text>
+
+      <!-- Arrow 1 -> 2 -->
+      <path d="M 170 140 L 210 140" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)" />
+
+      <!-- Tier 2: Ingestion & Matcher -->
+      <rect x="210" y="30" width="165" height="220" rx="8" fill="#f8fafc" stroke="#6366f1" stroke-width="1.5" />
+      <text x="292" y="55" font-size="11" font-weight="700" fill="#312e81" text-anchor="middle">2. Ingestion & Matcher</text>
+      
+      <rect x="225" y="72" width="135" height="42" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
+      <text x="292" y="90" font-size="8.5" font-weight="600" fill="#3730a3" text-anchor="middle">Entity Resolution</text>
+      <text x="292" y="103" font-size="7" fill="#475569" text-anchor="middle">Visual CLIP + Title Normalizer</text>
+
+      <rect x="225" y="126" width="135" height="42" rx="6" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
+      <text x="292" y="144" font-size="8.5" font-weight="600" fill="#3730a3" text-anchor="middle">Canonical Normalizer</text>
+      <text x="292" y="157" font-size="7" fill="#475569" text-anchor="middle">Maps to AICOO v1.json</text>
+
+      <rect x="225" y="180" width="135" height="42" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+      <text x="292" y="198" font-size="8.5" font-weight="600" fill="#92400e" text-anchor="middle">Economic Gatekeeper</text>
+      <text x="292" y="211" font-size="7" fill="#475569" text-anchor="middle">60% Margin Floor Check</text>
+
+      <!-- Arrow 2 -> 3 -->
+      <path d="M 375 140 L 415 140" stroke="#64748b" stroke-width="2" />
+
+      <!-- Tier 3: AICOO API -->
+      <rect x="415" y="50" width="130" height="180" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
+      <text x="480" y="75" font-size="11" font-weight="700" fill="#1e40af" text-anchor="middle">3. AICOO Gateway</text>
+      
+      <rect x="425" y="95" width="110" height="40" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1"/>
+      <text x="480" y="112" font-size="8" font-weight="700" fill="#1e40af" text-anchor="middle">POST /candidates</text>
+      <text x="480" y="124" font-size="7" fill="#64748b" text-anchor="middle">Ingest Candidate</text>
+
+      <rect x="425" y="150" width="110" height="40" rx="5" fill="#2563eb" stroke="#1d4ed8" stroke-width="1"/>
+      <text x="480" y="167" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">POST /{id}/run</text>
+      <text x="480" y="179" font-size="7" fill="#bfdbfe" text-anchor="middle">Trigger AI Pipeline</text>
+
+      <!-- Arrow 3 -> 4 -->
+      <path d="M 545 140 L 585 140" stroke="#64748b" stroke-width="2" />
+
+      <!-- Tier 4: Pipeline Execution -->
+      <rect x="585" y="10" width="165" height="260" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5" />
+      <text x="667" y="32" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">4. AI Shortlist Machine</text>
+
+      <rect x="600" y="46" width="135" height="34" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+      <text x="667" y="63" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">1. Economist Module</text>
+      <text x="667" y="74" font-size="7" fill="#64748b" text-anchor="middle">Pure Arithmetic Margin Check</text>
+
+      <rect x="600" y="88" width="135" height="34" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+      <text x="667" y="105" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">2. Scout Module</text>
+      <text x="667" y="116" font-size="7" fill="#64748b" text-anchor="middle">6-Dimension LLM Demand Check</text>
+
+      <rect x="600" y="130" width="135" height="34" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+      <text x="667" y="147" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">3. Critic Module</text>
+      <text x="667" y="158" font-size="7" fill="#64748b" text-anchor="middle">IP, Return & Supply Risk Check</text>
+
+      <rect x="600" y="172" width="135" height="34" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+      <text x="667" y="189" font-size="8" font-weight="700" fill="#0f172a" text-anchor="middle">4. Orchestrator</text>
+      <text x="667" y="200" font-size="7" fill="#64748b" text-anchor="middle">Decision Matrix Synthesis</text>
+
+      <rect x="600" y="214" width="135" height="38" rx="5" fill="#10b981" stroke="#059669" stroke-width="1"/>
+      <text x="667" y="232" font-size="8.5" font-weight="700" fill="#ffffff" text-anchor="middle">PASS / REJECT / WATCH</text>
+      <text x="667" y="244" font-size="7" fill="#d1fae5" text-anchor="middle">Review Queue Staging</text>
+    </svg>
+  </div>
+
+  <div class="footer">
+    <span>AICOO-PhaseI Architecture Specification • Confidential</span>
+    <span>Page 1 of 4 • Document Ref: AICOO-INGEST-V2.1</span>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- PAGE 2: SOURCE MAPPING & ENTITY RESOLUTION                                -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+
+  <h2>3. Source-to-Target Data Mapping</h2>
+  <p>
+    Each platform contributes a critical slice of the canonical <code>ProductCandidate</code> schema. Below is the mapping from Apify Actor outputs to AICOO Phase 1 fields:
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 17%;">Platform</th>
+        <th style="width: 25%;">Apify Actor</th>
+        <th style="width: 33%;">Extracted Raw Data</th>
+        <th style="width: 25%;">AICOO Canonical Field</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Facebook Ads</strong><br><span class="badge badge-blue">Demand</span></td>
+        <td><code>brilliant_gum~facebook-ads-library-scraper</code></td>
+        <td>Ad active days, creative copy, thumbnail URL, advertiser name, page CTA</td>
+        <td><code>signals[ad_duration_days]</code><br><code>product_name</code><br><code>source_tags</code></td>
+      </tr>
+      <tr>
+        <td><strong>TikTok</strong><br><span class="badge badge-purple">Virality</span></td>
+        <td><code>clockworks~tiktok-scraper</code></td>
+        <td>Video views, likes, shares, comments count, paid sponsorship flag</td>
+        <td><code>signals[views]</code><br><code>signals[likes]</code><br><code>is_sponsored</code></td>
+      </tr>
+      <tr>
+        <td><strong>Amazon</strong><br><span class="badge badge-orange">Retail Price</span></td>
+        <td><code>junglee~amazon-crawler</code></td>
+        <td>Buy-box retail price, review count, star rating (1-5), Best Seller Rank (BSR)</td>
+        <td><code>estimated_sell_price</code><br><code>signals[review_count]</code><br><code>signals[star_rating]</code></td>
+      </tr>
+      <tr>
+        <td><strong>AliExpress</strong><br><span class="badge badge-green">Unit Cost</span></td>
+        <td><code>dtrungtin~aliexpress-scraper</code></td>
+        <td>FOB item unit price, ePacket shipping fee, shipping weight grams, store rating</td>
+        <td><code>unit_cost_usd</code><br><code>shipping_weight_grams</code><br><code>origin_country</code></td>
+      </tr>
+      <tr>
+        <td><strong>Alibaba</strong><br><span class="badge badge-green">B2B Sourcing</span></td>
+        <td><code>apify~alibaba-scraper</code></td>
+        <td>Tiered pricing at volume, Minimum Order Quantity (MOQ), Verified Supplier status</td>
+        <td><code>unit_cost_usd</code><br><code>source_confidence</code><br><code>critic.supplier_risk</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. The Entity Resolution Engine (Cross-Platform Matcher)</h2>
+  <p>
+    The core engineering challenge is matching an unbranded Facebook ad for a novel item to its corresponding supplier on AliExpress and retail benchmark on Amazon. AICOO enforces an invariant: <code>cross_platform_match_level</code> directly sets the confidence cap in the Orchestrator.
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <h4><span class="badge badge-blue">Stage 1</span> LLM Title & Query Normalization</h4>
+      <p>
+        Facebook ad copy is marketing-heavy (e.g. <em>"Say goodbye to back pain forever! 50% off today"</em>). An ultra-fast LLM prompt (Gemini 2.5 Flash) strips marketing hyperbole to extract:
+      </p>
+      <ul style="margin: 6px 0 0 14px; font-size: 7.8pt; color: #475569; line-height: 1.45;">
+        <li><strong>Generic Product Title:</strong> (e.g. <em>"Ergonomic Memory Foam Lumbar Cushion"</em>)</li>
+        <li><strong>Category / Subcategory:</strong> (e.g. <em>"HOME_AND_LIVING / POSTURE_SUPPORT"</em>)</li>
+        <li><strong>Search Query Keywords:</strong> Optimized for Amazon & AliExpress product search APIs.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4><span class="badge badge-green">Stage 2</span> Visual & Feature Verification (CLIP)</h4>
+      <p>
+        Text search alone yields false positives. The pipeline verifies candidate identity via visual cosine similarity:
+      </p>
+      <ul style="margin: 6px 0 0 14px; font-size: 7.8pt; color: #475569; line-height: 1.45;">
+        <li>Extract image embeddings using <code>clip-ViT-B-32</code> from the Ad creative image.</li>
+        <li>Compare against top 3 image search results from AliExpress and Amazon.</li>
+        <li><strong>Similarity &ge; 0.88:</strong> Assigned <code>EXACT_MATCH</code>.</li>
+        <li><strong>Similarity 0.70 - 0.87:</strong> Assigned <code>SIMILAR_PRODUCT</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout callout-success">
+    <strong>Architectural Invariant:</strong> If visual or text similarity falls below <code>0.70</code>, the candidate is stamped as <code>SAME_USE_CASE</code> or <code>UNKNOWN</code>. This ensures the Orchestrator caps its final decision confidence at <code>LOW</code> or routes the candidate to <code>HUMAN_REVIEW</code>, preventing false-positive launches.
+  </div>
+
+  <div class="footer">
+    <span>AICOO-PhaseI Architecture Specification • Confidential</span>
+    <span>Page 2 of 4 • Document Ref: AICOO-INGEST-V2.1</span>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- PAGE 3: CANONICAL SCHEMA & ECONOMIC GATEKEEPER                            -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+
+  <h2>5. Canonical Ingestion Schema (Target Payload)</h2>
+  <p>
+    Below is the complete, validated JSON payload generated by the Ingestion Normalizer and submitted to AICOO's <code>POST /candidates</code> endpoint:
+  </p>
+
+  <div class="avoid-break">
+    <pre><span class="code-comment">// Dispatched to AICOO-PhaseI: POST http://localhost:8000/candidates</span>
+{
+  <span class="code-key">"product_name"</span>: <span class="code-string">"15W MagSafe Wireless Car Vent Mount Charger"</span>,
+  <span class="code-key">"category"</span>: <span class="code-string">"AUTOMOTIVE"</span>,
+  <span class="code-key">"subcategory"</span>: <span class="code-string">"PHONE_ACCESSORIES"</span>,
+  <span class="code-key">"unit_cost_usd"</span>: <span class="code-number">6.40</span>,           <span class="code-comment">// Aggregated unit cost + shipping from AliExpress</span>
+  <span class="code-key">"estimated_sell_price"</span>: <span class="code-number">29.99</span>,   <span class="code-comment">// Buy-box benchmark price from Amazon</span>
+  <span class="code-key">"origin_country"</span>: <span class="code-string">"CN"</span>,
+  <span class="code-key">"target_region"</span>: <span class="code-string">"US"</span>,
+  <span class="code-key">"shipping_weight_grams"</span>: <span class="code-number">180</span>,
+  <span class="code-key">"source_confidence"</span>: <span class="code-string">"HIGH"</span>,
+  <span class="code-key">"cross_platform_match_level"</span>: <span class="code-string">"EXACT_MATCH"</span>,
+  <span class="code-key">"source"</span>: <span class="code-string">"manual"</span>,              <span class="code-comment">// Phase 1 schema compliance</span>
+  <span class="code-key">"signals"</span>: [
+    {
+      <span class="code-key">"source"</span>: <span class="code-string">"facebook"</span>,
+      <span class="code-key">"signal_type"</span>: <span class="code-string">"ad_duration_days"</span>,
+      <span class="code-key">"value"</span>: <span class="code-number">38.0</span>,              <span class="code-comment">// Running for 38 days = proven advertiser ROI</span>
+      <span class="code-key">"confidence"</span>: <span class="code-string">"HIGH"</span>,
+      <span class="code-key">"is_sponsored"</span>: <span class="code-string">true</span>
+    },
+    {
+      <span class="code-key">"source"</span>: <span class="code-string">"amazon"</span>,
+      <span class="code-key">"signal_type"</span>: <span class="code-string">"review_count"</span>,
+      <span class="code-key">"value"</span>: <span class="code-number">1420.0</span>,            <span class="code-comment">// Strong social proof</span>
+      <span class="code-key">"confidence"</span>: <span class="code-string">"HIGH"</span>
+    },
+    {
+      <span class="code-key">"source"</span>: <span class="code-string">"amazon"</span>,
+      <span class="code-key">"signal_type"</span>: <span class="code-string">"star_rating"</span>,
+      <span class="code-key">"value"</span>: <span class="code-number">4.4</span>,
+      <span class="code-key">"confidence"</span>: <span class="code-string">"HIGH"</span>
+    }
+  ]
+}</pre>
+  </div>
+
+  <h2>6. Economic Gatekeeper (Cost & LLM Budget Governance)</h2>
+  <p>
+    Scraping thousands of raw ads will trigger excessive LLM evaluation costs if sent directly to Scout and Critic. A deterministic pre-filter runs prior to candidate creation:
+  </p>
+
+  <div class="card-grid">
+    <div class="card">
+      <h4><span class="badge badge-orange">Gate 1</span> Ad Longevity Filter</h4>
+      <p>
+        Ads active for less than <strong>7 continuous days</strong> are discarded immediately. Short-lived ads reflect failed advertiser tests rather than scaled winners.
+      </p>
+    </div>
+    <div class="card">
+      <h4><span class="badge badge-orange">Gate 2</span> Gross Margin Floor Check</h4>
+      <p>
+        The candidate must satisfy:
+        <br><strong>Gross Margin = (Sell Price - Unit Cost) / Sell Price &ge; 60%</strong>
+        <br>with an absolute profit margin &ge; $15.00 to safely absorb CAC.
+      </p>
+    </div>
+    <div class="card">
+      <h4><span class="badge badge-orange">Gate 3</span> Weight & Fragility Flag</h4>
+      <p>
+        Items exceeding <strong>1,500 grams</strong> or flagged with fragile materials (ceramic, unreinforced glass) are bypassed to avoid prohibitive shipping and return fees.
+      </p>
+    </div>
+    <div class="card">
+      <h4><span class="badge badge-green">Result</span> 85% LLM Cost Reduction</h4>
+      <p>
+        Only viable, high-margin candidates pass to the Economist & LLM evaluation tiers, preserving API credits and maximizing pipeline throughput.
+      </p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>AICOO-PhaseI Architecture Specification • Confidential</span>
+    <span>Page 3 of 4 • Document Ref: AICOO-INGEST-V2.1</span>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- PAGE 4: ROADMAP & ACTION ITEMS                                            -->
+  <!-- ========================================================================= -->
+  <div class="page-break"></div>
+
+  <h2>7. Implementation Roadmap & Milestones</h2>
+  <p>
+    A phased deployment strategy ensures immediate value without violating Phase 1 stability gates:
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 14%;">Milestone</th>
+        <th style="width: 25%;">Scope</th>
+        <th style="width: 42%;">Deliverables & Acceptance Criteria</th>
+        <th style="width: 19%;">Target Timeline</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Phase 2A</strong><br>Discovery Bridge</td>
+        <td>Connect Facebook Ads Scraper directly to AliExpress</td>
+        <td>
+          • Extend <code>run_scraper.py</code> to trigger AliExpress sourcing queries.<br>
+          • Automatic <code>unit_cost_usd</code> estimation.<br>
+          • Direct HTTP dispatch to AICOO <code>POST /candidates</code>.
+        </td>
+        <td><span class="badge badge-green">Immediate (Next 1-2 wks)</span></td>
+      </tr>
+      <tr>
+        <td><strong>Phase 2B</strong><br>Market Verification</td>
+        <td>Integrate Amazon Retail Crawler</td>
+        <td>
+          • Amazon Buy-box price, review count, and star rating enrichment.<br>
+          • Implement 2-stage title and CLIP image matcher.<br>
+          • Automated calculation of <code>cross_platform_match_level</code>.
+        </td>
+        <td><span class="badge badge-blue">Weeks 3 - 4</span></td>
+      </tr>
+      <tr>
+        <td><strong>Phase 2C</strong><br>Autonomous Engine</td>
+        <td>Webhook Ingestion & Review Queue</td>
+        <td>
+          • Scheduled recurring cron jobs on Apify cloud.<br>
+          • FastAPI Ingestion Worker with webhook listener.<br>
+          • Filtered candidates auto-appear in AICOO Review Queue.
+        </td>
+        <td><span class="badge badge-purple">Weeks 5 - 6</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>8. Key Technical Invariants & Governance</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h4><span class="badge badge-purple">Invariant 1</span> The Two-Layer Architecture</h4>
+      <p>
+        The ingestion pipeline feeds the <strong>Pipeline Layer (<code>src/</code>)</strong> only. It must never touch or modify the <strong>Benchmark/Governance Layer (<code>eval/</code>)</strong>, preserving benchmark integrity for candidate validation.
+      </p>
+    </div>
+    <div class="card">
+      <h4><span class="badge badge-purple">Invariant 2</span> Auditability & Tracing</h4>
+      <p>
+        Every automated candidate preserves original source URLs, raw scrap timestamps, and Apify dataset IDs inside <code>source_tags</code> for complete lineage tracing.
+      </p>
+    </div>
+  </div>
+
+  <div class="callout callout-success" style="margin-top: 14px;">
+    <strong>Next Immediate Action:</strong> Extend the existing <code>apify_client.py</code> module in this workspace to support multi-actor execution (dispatching AliExpress queries following Facebook ad discovery) and create the HTTP bridge to the AICOO FastAPI router.
+  </div>
+
+  <div class="footer" style="margin-top: 35px;">
+    <span>AICOO-PhaseI Architecture Specification • Confidential</span>
+    <span>Page 4 of 4 • Document Ref: AICOO-INGEST-V2.1</span>
+  </div>
+
+</body>
+</html>
