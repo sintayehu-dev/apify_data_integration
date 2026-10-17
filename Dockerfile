@@ -12,9 +12,8 @@ COPY . .
 # Set environment variable for logging/identification
 ENV INTEGRATION_NAME=apify-facebook-ads-scraper
 
-# Default command (can be overridden with docker-compose run)
-# Use ENTRYPOINT to allow passing arguments
-ENTRYPOINT ["python", "run_scraper.py"]
+# Default entrypoint allows selecting run_scraper.py or tiktok_scraper.py
+ENTRYPOINT ["python"]
 
-# Default arguments (used if none provided)
-CMD []
+# Default command runs Facebook scraper if no script is specified
+CMD ["run_scraper.py"]

@@ -1,22 +1,60 @@
 services:
   # =========================================================================
-  # Apify Facebook Ads Scraper Integration
+  # Apify Facebook Ads Scraper Service
+  # =========================================================================
+  facebook-scraper:
+    image: apify-scraper:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: apify-facebook-scraper
+    command: ["run_scraper.py"]
+    environment:
+      - APIFY_API_TOKEN=${APIFY_API_TOKEN}
+      - APIFY_ACTOR_ID=${APIFY_ACTOR_ID:-brilliant_gum~facebook-ads-library-scraper}
+      - INTEGRATION_NAME=apify-facebook-ads-scraper
+    volumes:
+      - ./data:/app/data
+    restart: "no"
+    stdin_open: true
+    tty: true
+
+  # =========================================================================
+  # Apify TikTok Scraper Service
+  # =========================================================================
+  tiktok-scraper:
+    image: apify-scraper:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: apify-tiktok-scraper
+    command: ["tiktok_scraper.py"]
+    environment:
+      - APIFY_API_TOKEN=${APIFY_API_TOKEN}
+      - APIFY_TIKTOK_ACTOR_ID=${APIFY_TIKTOK_ACTOR_ID:-clockworks~tiktok-scraper}
+      - INTEGRATION_NAME=apify-tiktok-scraper
+    volumes:
+      - ./data:/app/data
+    restart: "no"
+    stdin_open: true
+    tty: true
+
+  # =========================================================================
+  # Legacy Service Alias (Facebook)
   # =========================================================================
   apify-integration:
-    image: apify-facebook-ads-scraper:latest
+    image: apify-scraper:latest
     build:
       context: .
       dockerfile: Dockerfile
     container_name: apify-integration-scraper
+    command: ["run_scraper.py"]
     environment:
-      # Load from .env file at runtime (do not hardcode credentials)
       - APIFY_API_TOKEN=${APIFY_API_TOKEN}
-      - APIFY_ACTOR_ID=${APIFY_ACTOR_ID}
+      - APIFY_ACTOR_ID=${APIFY_ACTOR_ID:-brilliant_gum~facebook-ads-library-scraper}
       - INTEGRATION_NAME=apify-facebook-ads-scraper
     volumes:
-      # Mount local data directory for persistent JSON output
       - ./data:/app/data
-    restart: "no"  # Do not auto-restart; manual execution only
-    # Enable interactive terminal input
+    restart: "no"
     stdin_open: true
     tty: true
